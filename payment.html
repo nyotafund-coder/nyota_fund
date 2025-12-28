@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment - NYOTA FUND</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+  <h2>MPESA PAYMENT INSTRUCTIONS</h2>
+
+  <p>Please follow the steps below to pay your NYOTA FUND processing fee:</p>
+
+  <ol style="font-size:18px;">
+    <li>Go to <strong>MPESA</strong></li>
+    <li>Select <strong>Lipa na MPESA</strong></li>
+    <li>Select <strong>Buy Goods and Services</strong></li>
+    <li>Enter Till Number: <strong id="tillNumber">7950334</strong>
+        <button onclick="copyTill()" style="margin-left:10px;">Copy Till Number</button>
+    </li>
+    <li>Enter the amount shown below</li>
+    <li>Confirm and enter your MPESA PIN</li>
+  </ol>
+
+  <p style="font-size:20px; font-weight:bold; color:#0a6ebd;">
+    Processing Fee: Ksh <span id="processingFee">---</span>
+  </p>
+
+  <p>After successful payment, your NYOTA FUND will be sent to your phone <strong>in less than 3 minutes</strong>.</p>
+
+  <img src="till_photo.png" alt="NYOTA FUND MPESA TILL" style="width:220px; margin-top:15px;">
+
+  <p style="margin-top:15px;">🇰🇪 NYOTA FUND KENYA – Trusted & Reliable 🇰🇪</p>
+
+  <hr>
+
+  <!-- Payment Confirmation Form -->
+  <h3>Payment Confirmation</h3>
+  <p>After making the payment, kindly provide your details:</p>
+
+  <form id="paymentConfirmForm">
+    <label>Sender Name:<br>
+      <input type="text" id="senderName" required>
+    </label><br><br>
+
+    <label>Phone Number:<br>
+      <input type="text" id="senderPhone" required>
+    </label><br><br>
+
+    <button type="submit">Submit Confirmation</button>
+  </form>
+
+</div>
+
+<script>
+const userPhone = localStorage.getItem("userPhone");
+
+// Redirect if not registered
+if(!userPhone) window.location.href="register.html";
+
+// Load processing fee from Firebase
+db.collection("users").doc(userPhone).get()
+  .then(doc => {
+    if (!doc.exists || !doc.data().selectedFund) {
+      alert("No amount selected. Please select your fund again.");
+      window.location.href = "amount.html";
+      return;
+    }
+    document.getElementById("processingFee").innerText = doc.data().selectedFund.fee;
+  })
+  .catch(err => {
+    alert("Error loading payment details.");
+    console.error(err);
+  });
+
+// Copy Till Number
+function copyTill() {
+  const till = document.getElementById("tillNumber").innerText;
+  navigator.clipboard.writeText(till).then(() => {
+    alert("Till number copied to clipboard: " + till);
+  }).catch(err => {
+    alert("Failed to copy. Please copy manually.");
+    console.error(err);
+  });
+}
+
+// Payment confirmation submission
+document.getElementById("paymentConfirmForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const senderName = document.getElementById("senderName").value.trim();
+  const senderPhone = document.getElementById("senderPhone").value.trim();
+
+  if(senderName.length < 2 || senderPhone.length < 10){
+    alert("Enter valid sender name and phone number.");
+    return;
+  }
+
+  db.collection("users").doc(userPhone).update({
+    paymentConfirmation: {
+      senderName,
+      senderPhone,
+      confirmedAt: new Date()
+    }
+  }).then(()=>{
+    alert("Payment confirmation submitted successfully!");
+    // Optionally redirect to a thank you page
+  }).catch(err=>{
+    alert("Error submitting confirmation. Try again.");
+    console.error(err);
+  });
+});
+</script>
+
+</body>
+</html>

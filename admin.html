@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYOTA FUND Admin Panel</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+  <h2>Admin Login</h2>
+  <form id="adminLoginForm">
+    <label>Username:<br>
+      <input type="text" id="adminUsername" required>
+    </label><br><br>
+
+    <label>Password:<br>
+      <input type="password" id="adminPassword" required>
+    </label><br><br>
+
+    <button type="submit">Login</button>
+  </form>
+
+  <hr>
+  
+  <div id="adminPanel" style="display:none;">
+    <h2>Registered Users</h2>
+    <table border="1" style="width:100%; text-align:left; font-size:14px;">
+      <thead>
+        <tr>
+          <th>Full Name</th>
+          <th>ID Number</th>
+          <th>Phone</th>
+          <th>Age</th>
+          <th>Occupation</th>
+          <th>County</th>
+          <th>Selected Fund</th>
+          <th>Processing Fee</th>
+          <th>Purpose</th>
+          <th>Payment Sender</th>
+          <th>Sender Phone</th>
+          <th>Verified</th>
+        </tr>
+      </thead>
+      <tbody id="usersTable">
+        <!-- User rows appear here -->
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+// === ADMIN CREDENTIALS ===
+const ADMIN_USERNAME = "password";
+const ADMIN_PASSWORD = "incorrect";
+
+// Login form
+document.getElementById("adminLoginForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  
+  const username = document.getElementById("adminUsername").value.trim();
+  const password = document.getElementById("adminPassword").value.trim();
+
+  if(username === ADMIN_USERNAME && password === ADMIN_PASSWORD){
+    alert("Login successful!");
+    document.getElementById("adminLoginForm").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    loadUsers();
+  } else {
+    alert("Invalid username or password.");
+  }
+});
+
+// Load all users from Firebase
+function loadUsers(){
+  const usersTable = document.getElementById("usersTable");
+  usersTable.innerHTML = "";
+
+  db.collection("users").get().then(snapshot => {
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${data.fullname || "---"}</td>
+        <td>${data.idNumber || "---"}</td>
+        <td>${doc.id}</td> <!-- phone -->
+        <td>${data.age || "---"}</td>
+        <td>${data.occupation || "---"}</td>
+        <td>${data.county || "---"}</td>
+        <td>${data.selectedFund ? data.selectedFund.amount : "---"}</td>
+        <td>${data.selectedFund ? data.selectedFund.fee : "---"}</td>
+        <td>${data.purpose || "---"}</td>
+        <td>${data.paymentConfirmation ? data.paymentConfirmation.senderName : "---"}</td>
+        <td>${data.paymentConfirmation ? data.paymentConfirmation.senderPhone : "---"}</td>
+        <td>${data.verified ? "Yes" : "No"}</td>
+      `;
+      usersTable.appendChild(row);
+    });
+  }).catch(err=>{
+    console.error("Error loading users:", err);
+  });
+}
+</script>
+
+</body>
+</html>
